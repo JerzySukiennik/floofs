@@ -1,6 +1,6 @@
 // Networking. A tiny key-value layer (set / remove / watch) with two backends:
 // Firebase RTDB for the real thing and BroadcastChannel for local play.
-import { firebase, SDK, ROOM_CAP } from './config.js';
+import { firebase, ROOT, SDK, ROOM_CAP } from './config.js';
 
 const Q = new URLSearchParams(location.search);
 export const ANIMS = ['', 'wave', 'dance', 'laugh', 'sit', 'sleep', 'love', 'cheer'];
@@ -32,8 +32,12 @@ class FireKV {
     d.onValue(d.ref(this.db, '.info/serverTimeOffset'), (s) => { this.offset = s.val() || 0; });
     await Promise.race([new Promise((r) => { const off = d.onValue(d.ref(this.db, '.info/connected'), (s) => { if (s.val()) { r(); setTimeout(() => off(), 0); } }); }), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 9000))]);
   }
-  r(k) { return this.d.ref(this.db, `rooms/${this.room}/${k}`); }
-  async open(room) { this.room = room; }
+  r(k) { return this.d.ref(this.db, `${ROOT}/rooms/${this.room}/${k}`); }
+  // The database is shared with other games, so a tab left in the background gives its connection back.
+  async open(room) {
+    this.room = room; let t = 0, off = false;
+    document.addEventListener('visibilitychange', () => { clearTimeout(t); if (document.hidden) t = setTimeout(() => { off = true; this.d.goOffline(this.db); }, 45000); else if (off) { off = false; this.d.goOnline(this.db); } });
+  }
   set(k, v) { this.d.set(this.r(k), v).catch(() => {}); }
   add(k, n) { this.d.set(this.r(k), this.d.increment(n)).catch(() => {}); }
   own(k) { this.d.onDisconnect(this.r(k)).remove(); this.d.onValue(this.d.ref(this.db, '.info/connected'), (s) => { if (s.val()) { this.d.onDisconnect(this.r(k)).remove(); this.back?.(); } }); addEventListener('pagehide', () => this.d.remove(this.r(k))); }
@@ -42,9 +46,9 @@ class FireKV {
     const emit = (s) => { const v = s.val(), k = s.key; if (v && typeof v === 'object') { const o = last[k] || {}; for (const q in v) if (o[q] !== v[q]) f([k, q], v[q]); last[k] = v; } else f([k], v); };
     onChildAdded(r, emit); onChildChanged(r, emit); onChildRemoved(r, (s) => { delete last[s.key]; f([s.key], null); });
   }
-  async count(room) { const s = await this.d.get(this.d.ref(this.db, `rooms/${room}/p`)); return s.size ?? 0; }
-  top(v) { const r = this.d.ref(this.db, 'top/' + v.id); this.d.get(r).then((s) => { if (!s.exists() || s.val().v < v.v) this.d.set(r, { n: v.n, v: v.v }); }).catch(() => {}); }
-  watchTop(f) { const { query, ref, orderByChild, limitToLast, onValue } = this.d; onValue(query(ref(this.db, 'top'), orderByChild('v'), limitToLast(6)), (s) => { const l = []; s.forEach((c) => { l.push(c.val()); }); f(l); }); }
+  async count(room) { const s = await this.d.get(this.d.ref(this.db, `${ROOT}/rooms/${room}/p`)); return s.size ?? 0; }
+  top(v) { const r = this.d.ref(this.db, `${ROOT}/top/${v.id}`); this.d.get(r).then((s) => { if (!s.exists() || s.val().v < v.v) this.d.set(r, { n: v.n, v: v.v }); }).catch(() => {}); }
+  watchTop(f) { const { query, ref, orderByChild, limitToLast, onValue } = this.d; onValue(query(ref(this.db, `${ROOT}/top`), orderByChild('v'), limitToLast(6)), (s) => { const l = []; s.forEach((c) => { l.push(c.val()); }); f(l); }); }
 }
 
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -60,7 +64,7 @@ export class Net {
   async connect() {
     const emu = Q.get('emu'), cfg = emu ? { projectId: 'demo-floofs', databaseURL: `http://127.0.0.1:${emu}?ns=demo-floofs-default-rtdb` } : firebase;
     if (cfg && !Q.has('local')) { try { const k = new FireKV(cfg, emu); await k.init(); this.kv = k; } catch (e) { console.warn('offline', e.message); } }
-    this.kv ||= new LocalKV(); return this.kv.kind;
+    this.kv ||= new LocalKV(); return this.kv.kind; // 'local' although a server is set means there is no connection
   }
 
   async join(room, me) {
@@ -80,21 +84,22 @@ export class Net {
     this.ready = true; return room;
   }
 
-  // Sends at most 9 times a second and only when something changed.
+  // Sends at most 9 times a second and only when something changed. Alone in a room it only leaves a sign of life.
   state(p, now) {
-    if (!this.ready || now - this.sent < 110) return; const s = [r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r2(p.yaw), r2(p.vel.x), r2(p.vel.y), r2(p.vel.z), p.flags, ANIMS.indexOf(p.anim), Math.round(p.kingT)].join();
+    if (!this.ready || now - this.sent < (this.peers.size ? this.gap : 4000)) return; const s = [r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r2(p.yaw), r2(p.vel.x), r2(p.vel.y), r2(p.vel.z), p.flags, ANIMS.indexOf(p.anim), Math.round(p.kingT)].join();
     if (s === this.last && now - this.sent < 4000) return; this.last = s; this.sent = now; this.kv.set(`p/${this.id}/s`, s + ',' + Math.round(this.now()));
   }
   profile(me) { this.me = me; if (this.ready) { this.kv.set(`p/${this.id}/n`, me.n); this.kv.set(`p/${this.id}/l`, me.l); } }
   event(type, ...a) { if (this.ready) this.kv.set(`p/${this.id}/e`, [++this.seq + '' + (Date.now() % 1000), type, ...a.map((x) => typeof x === 'number' ? r2(x) : x)].join('|')); }
   chat(t) { if (this.ready) this.kv.set(`p/${this.id}/c`, ++this.seq + '' + (Date.now() % 1000) + '|' + t); }
-  ball(i, s) { if (this.ready) this.kv.set('b/' + i, s); }
+  ball(i, s) { if (this.ready && this.peers.size) this.kv.set('b/' + i, s); }
   goal(k) { if (this.ready) this.kv.add('g/' + k, 1); }
   record(n, v) { if (this.ready) this.kv.top({ id: this.uid, n, v: Math.round(v * 10) / 10 }); }
 
+  get gap() { return this.peers.size > 4 ? 160 : 110; } // a crowded room talks a little slower
   // Position of a peer a moment ago, blended between two snapshots.
   sample(p, out) {
-    const t = this.now() - 170, b = p.buf; if (!b.length) return null; let i = b.length - 1; while (i > 0 && b[i].t > t) i--; const a = b[i], c = b[i + 1];
+    const t = this.now() - this.gap - 60, b = p.buf; if (!b.length) return null; let i = b.length - 1; while (i > 0 && b[i].t > t) i--; const a = b[i], c = b[i + 1];
     if (c && a.t <= t) { const k = Math.min(1, (t - a.t) / Math.max(1, c.t - a.t)), far = Math.hypot(c.x - a.x, c.z - a.z) > 8; if (far) return Object.assign(out, c); let dy = c.yaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const m = (q) => a[q] + (c[q] - a[q]) * k; return Object.assign(out, { x: m('x'), y: m('y'), z: m('z'), yaw: a.yaw + dy * k, vx: m('vx'), vy: m('vy'), vz: m('vz'), fl: a.fl, an: a.an, kt: a.kt }); }
     const e = Math.max(0, Math.min(.25, (t - a.t) / 1000)); return Object.assign(out, a, { x: a.x + a.vx * e, z: a.z + a.vz * e, y: a.fl & 1 ? a.y : Math.max(-3, a.y + a.vy * e - 12 * e * e) });
   }

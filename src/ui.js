@@ -5,7 +5,7 @@ import { PARTS, TABS, PRESETS, PALETTE, SPECIES, blank, encode } from './look.js
 const $ = (id) => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const EMOTES = [['wave', '👋', 'Hej'], ['dance', '🕺', 'Taniec'], ['laugh', '😂', 'Śmiech'], ['sit', '🪵', 'Siad'], ['sleep', '💤', 'Drzemka'], ['love', '❤️', 'Lubię'], ['cheer', '🎉', 'Hura']];
 const hex = (c) => '#' + c.toString(16).padStart(6, '0'), VIEW = { eyes: 'face', nose: 'face', mouth: 'face', brow: 'face', face: 'face', ears: 'hair', hair: 'hair', hat: 'hair', beard: 'beard', tail: 'back', shoes: 'feet', body: 'body' };
-const PHRASES = ['Hej!', 'Chodź na wyspę!', 'Gramy w piłkę?', 'Na parkiet!', 'Kto wyżej na linie?', 'Siadamy przy ognisku', 'Goń mnie!', 'Haha!', 'Sorki!', 'Super!', 'Tak!', 'Nie!', 'Pa pa!'];
+export const PHRASES = ['Hej!', 'Chodź na wyspę!', 'Gramy w piłkę?', 'Na parkiet!', 'Kto wyżej na linie?', 'Siadamy przy ognisku', 'Goń mnie!', 'Haha!', 'Sorki!', 'Super!', 'Tak!', 'Nie!', 'Pa pa!'];
 
 export class UI {
   constructor() {

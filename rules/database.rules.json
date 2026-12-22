@@ -2,37 +2,63 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "rooms": {
-      "$room": {
-        ".read": "$room.matches(/^([A-Z]{4}|gzowo[1-9])$/)",
-        "p": {
-          "$pid": {
-            ".write": "$room.matches(/^([A-Z]{4}|gzowo[1-9])$/) && $pid.matches(/^[a-z0-9]{4,10}$/)",
-            "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
-            "l": { ".validate": "newData.isString() && newData.val().matches(/^[0-9a-z]{6,48}$/)" },
-            "s": { ".validate": "newData.isString() && newData.val().length <= 120" },
-            "e": { ".validate": "newData.isString() && newData.val().length <= 90" },
-            "c": { ".validate": "newData.isString() && newData.val().length <= 100" },
-            "$other": { ".validate": false }
+    "floofs": {
+      "rooms": {
+        "$room": {
+          ".read": "$room.matches(/^([A-Z]{4}|gzowo[1-9])$/)",
+          "p": {
+            "$pid": {
+              ".write": "$room.matches(/^([A-Z]{4}|gzowo[1-9])$/) && $pid.matches(/^[a-z0-9]{4,10}$/)",
+              "n": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+              },
+              "l": {
+                ".validate": "newData.isString() && newData.val().matches(/^[0-9a-z]{6,48}$/)"
+              },
+              "s": {
+                ".validate": "newData.isString() && newData.val().length <= 120"
+              },
+              "e": {
+                ".validate": "newData.isString() && newData.val().length <= 90"
+              },
+              "c": {
+                ".validate": "newData.isString() && newData.val().length <= 100"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "b": {
+            "$i": {
+              ".write": "$room.matches(/^([A-Z]{4}|gzowo[1-9])$/) && $i.matches(/^[0-7]$/)",
+              ".validate": "newData.isString() && newData.val().length <= 90"
+            }
+          },
+          "g": {
+            "$t": {
+              ".write": "$room.matches(/^([A-Z]{4}|gzowo[1-9])$/) && ($t == 'a' || $t == 'b')",
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000"
+            }
           }
-        },
-        "b": {
-          "$i": { ".write": "$room.matches(/^([A-Z]{4}|gzowo[1-9])$/) && $i.matches(/^[0-7]$/)", ".validate": "newData.isString() && newData.val().length <= 90" }
-        },
-        "g": {
-          "$t": { ".write": "$room.matches(/^([A-Z]{4}|gzowo[1-9])$/) && ($t == 'a' || $t == 'b')", ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000" }
         }
-      }
-    },
-    "top": {
-      ".read": true,
-      ".indexOn": "v",
-      "$uid": {
-        ".write": "$uid.matches(/^[a-z0-9]{4,12}$/) && newData.exists()",
-        ".validate": "newData.hasChildren(['n', 'v'])",
-        "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
-        "v": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 40" },
-        "$other": { ".validate": false }
+      },
+      "top": {
+        ".read": true,
+        ".indexOn": "v",
+        "$uid": {
+          ".write": "$uid.matches(/^[a-z0-9]{4,12}$/) && newData.exists()",
+          ".validate": "newData.hasChildren(['n', 'v'])",
+          "n": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+          },
+          "v": {
+            ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 40"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     }
   }

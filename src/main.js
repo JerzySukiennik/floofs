@@ -8,7 +8,7 @@ import { Particles } from './fx.js';
 import { Sound } from './audio.js';
 import { Net } from './net.js';
 import { firebase } from './config.js';
-import { UI } from './ui.js';
+import { UI, PHRASES } from './ui.js';
 import { decode, encode, blank, cuteLook, randomLook, randomName, cleanName, cleanText, UNLOCKS, NEED_TEXT, PARTS, PRESETS, KEYS, TABS, neutral } from './look.js';
 
 const V = THREE.Vector3, Q = new URLSearchParams(location.search), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -64,10 +64,11 @@ let known = new Set(Object.keys(UNLOCKS).filter((k) => !locked(...k.split(':')))
 function unlocked() { keep(); for (const k of Object.keys(UNLOCKS)) { const [p, i] = k.split(':'); if (!known.has(k) && !locked(p, i)) { known.add(k); ui.toast(`Nowe ubranko: ${PARTS[p].opts[i]}. Zajrzyj do szafy.`, 4200); snd.play('win', .5); parts.confetti(me.pos.x, me.pos.y + 2.4, me.pos.z, 40); } } }
 
 // ---------- network ----------
-net.on('join', (p) => { const c = new Creature(decode(p.l), { detail: mobile ? 9 : 13, shells: mobile ? 9 : 15, paint: 96 }); c.beat = beat; scene.add(c.root); const o = { id: p.id, c, p, s: {}, touch: 0, solid: false, spin: 0 }; peers.set(p.id, o); ui.addTag(p.id, cleanName(p.n) || 'Zwierzak'); if (mode === 'play') ui.toast(`${cleanName(p.n) || 'Ktoś'} wpada do Gzowa`); roomPill(); })
+net.on('join', (p) => { for (const b of balls.list) b.sent = 0; // show the newcomer where the balls are
+  const c = new Creature(decode(p.l), { detail: mobile ? 9 : 13, shells: mobile ? 9 : 15, paint: 96 }); c.beat = beat; scene.add(c.root); const o = { id: p.id, c, p, s: {}, touch: 0, solid: false, spin: 0 }; peers.set(p.id, o); ui.addTag(p.id, cleanName(p.n) || 'Zwierzak'); if (mode === 'play') ui.toast(`${cleanName(p.n) || 'Ktoś'} wpada do Gzowa`); roomPill(); })
   .on('leave', (id) => { const o = peers.get(id); if (!o) return; o.c.dispose(); peers.delete(id); ui.dropTag(id); roomPill(); })
   .on('look', (p) => { peers.get(p.id)?.c.setLook(decode(p.l)); ui.rename(p.id, cleanName(p.n) || 'Zwierzak'); })
-  .on('chat', (p, t) => { const o = peers.get(p.id); if (o) bubble(o, cleanText(t)); })
+  .on('chat', (p, t) => { const o = peers.get(p.id); if (o && (priv || PHRASES.includes(t) || Object.values(EMO).includes(t))) bubble(o, cleanText(t)); }) // strangers can only use the ready-made lines
   .on('event', (p, k, a) => {
     const o = peers.get(p.id); if (!o) return;
     if (k === 'k') { const x = clamp(+a[1] || 0, -1, 1), z = clamp(+a[2] || 0, -1, 1), t = a[0] === net.id ? me : peers.get(a[0]); if (t) { t.c.hit(_v.set(x, 0, z), 8); snd.play('slam', .7, 1.35, t.c.pos); parts.ring(t.c.pos.x, t.c.pos.y + 1, t.c.pos.z, 12, 4, 0xfff3c4, .24, 2, .4); } if (t === me) { me.knock(x, z); shake = .35; snd.voice(me.c.pitch * 1.5, .6, null, 1); } }
@@ -101,8 +102,10 @@ const code = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTUWZ'[Math.r
 async function enter(r) {
   if (!readName()) return; snd.start(); if (mode === 'wear') { net.profile({ n: save.name, l: encode(look) }); ui.play(); mode = 'play'; ui.rename('me', save.name); snd.play('coin', .3); return; }
   if (mode !== 'menu') return; mode = 'joining'; ui.go.textContent = 'Wchodzę…'; save.look = encode(look); keep(); priv = !!r;
-  await ready; room = await net.join(r, { n: save.name, l: encode(look) }); if (priv) history.replaceState(null, '', '?pokoj=' + room); ui.addTag('me', save.name); ui.play(); mode = 'play'; roomPill(); ui.free(priv); me.vel.y = 9; me.ground = false; camYaw = 0; snd.play('win', .35); if (save.height) net.record(save.name, save.height);
-  setTimeout(() => ui.toast(priv ? `Kod pokoju: ${room}. Wyślij znajomym.` : touch ? 'Idź do ogniska i zagadaj!' : 'WASD chodzi, spacja skacze, Shift wali z bańki', 5000), 700);
+  const label = ui.go.dataset.t ||= 'Graj', kind = await net.connect(), lost = kind === 'local' && !solo && !Q.has('local');
+  if (lost && priv) { net.kv = null; mode = 'menu'; ui.go.textContent = label; ui.toast('Brak połączenia. Spróbuj za chwilę.', 4000); return; }
+  room = await net.join(r, { n: save.name, l: encode(look) }); if (priv) history.replaceState(null, '', '?pokoj=' + room); ui.addTag('me', save.name); ui.play(); mode = 'play'; roomPill(); ui.free(priv); me.vel.y = 9; me.ground = false; camYaw = 0; snd.play('win', .35); if (save.height) net.record(save.name, save.height);
+  setTimeout(() => ui.toast(lost ? 'Brak połączenia, grasz solo' : priv ? `Kod pokoju: ${room}. Wyślij znajomym.` : touch ? 'Idź do ogniska i zagadaj!' : 'WASD chodzi, spacja skacze, Shift wali z bańki', 5000), 700);
 }
 ui.go.onclick = () => enter(solo ? '' : Q.get('pokoj')?.toUpperCase().match(/^[A-Z]{4}$/)?.[0] || ''); ui.mk.onclick = () => enter(code()); ui.jn.onsubmit = (e) => { e.preventDefault(); const c = ui.code.value.toUpperCase(); /^[A-Z]{4}$/.test(c) ? enter(c) : ui.toast('Kod to 4 litery'); };
 if (Q.get('pokoj') && !solo) ui.go.textContent = 'Graj w ' + Q.get('pokoj').toUpperCase().slice(0, 4);
@@ -178,7 +181,7 @@ for (const r of residents.list) ui.addTag(r.id, r.name, true);
 let last = performance.now();
 function frame(now) { requestAnimationFrame(frame); if (frame.manual) return; const real = (now - last) / 1000; last = now; let dt = Math.min(real, .1); pace(real); while (dt > 0) { const s = Math.min(dt, 1 / 30); tick(s, now); dt -= s; } if (mode !== 'play') ui.shoot(); gl.render(scene, cam); }
 
-const ready = net.connect(); quality(); ui.count(save.buttons.length);
+quality(); ui.count(save.buttons.length);
 const G = window.G = { me, world, net, peers, residents, balls, cam, gl, scene, tick, frame, save, snd, ui, render: () => gl.render(scene, cam), step(n, dt = 1 / 60) { for (let i = 0; i < n; i++) tick(dt, performance.now()); gl.render(scene, cam); }, enter, set(o) { if ('yaw' in o) camYaw = o.yaw; if ('pitch' in o) camPitch = o.pitch; if ('dist' in o) camDist = o.dist; }, get ql() { return ql; }, get look() { return look; }, wear, tab: (t) => ui.onTab(t), get mode() { return mode; } };
 document.fonts.load('600 20px Fredoka', 'Aą').finally(() => { world.drawScore(0, 0); world.drawTop('Najwyżej na linie', []); });
 setTimeout(() => { focus.copy(me.pos); for (let i = 0; i < 40; i++) tick(1 / 30, performance.now()); ui.studio(gl, scene.environment, mobile); paintMenu(); gl.render(scene, cam); document.body.classList.remove('loading'); ui.menu.hidden = false; window.ready = 1; last = performance.now(); requestAnimationFrame(frame); }, 30);

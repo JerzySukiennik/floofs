@@ -1,0 +1,5 @@
+Niepotrzebne/
+*.log
+.DS_Store
+.env
+tools/*.png

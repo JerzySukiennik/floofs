@@ -46,7 +46,8 @@ export class Balls {
         if (b.owner !== this.net.id) { b.owner = this.net.id; b.seq++; }
         if (b.i === 0 && !b.goal) { const lx = pos.x - PITCH.x; if (Math.abs(lx) > PITCH.hx + .15 && Math.abs(lx) < PITCH.hx + 1.7 && Math.abs(pos.z - PITCH.z) < PITCH.goalW && pos.y < PITCH.goalH + .3) { b.goal = 1.7; this.fx('goal', lx < 0 ? 'b' : 'a'); } }
         if (b.goal > 0) { b.goal -= dt; if (b.goal <= 0) { b.goal = 0; pos.set(PITCH.x, 5, PITCH.z); vel.set(0, 0, 0); this.send(b, now); } }
-        if (b.still < .4 && now - b.sent > 130) this.send(b, now); else if (now - b.sent > 6000) this.send(b, now);
+        // Everyone simulates the same physics, so only fast balls need frequent corrections.
+        if (now - b.sent > (sp > 1.6 ? 140 : b.still < .4 ? 1800 : 8000)) this.send(b, now);
       }
     }
   }
