@@ -1,0 +1,7 @@
+import { createRequire } from 'module'; const pw = createRequire(import.meta.url)(process.env.PW || 'playwright');
+const b = await pw.chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1000, height: 640 } }); p.on('pageerror', e => console.log('ERR', e.message));
+await p.goto('http://127.0.0.1:8794/?local&t=0.2&q=1'); await p.waitForFunction('window.ready');
+console.log(JSON.stringify(await p.evaluate(async () => { G.frame.manual = 1; await G.enter(''); const m = G.me, T = (n) => { for (let i = 0; i < n; i++) G.tick(1 / 60, performance.now()); }, out = {}; T(90);
+  m.pos.set(1, 3, 27); m.vel.set(0, 0, 0); let best = 0; G.tick.bot = (i) => { if (m.vel.y < 0 && m.pos.y < 2.3) i.jumpHit = i.jump = true; }; for (let i = 0; i < 1500; i++) { T(1); best = Math.max(best, m.pos.y); } out.line = { best: +best.toFixed(1), chain: m.chain }; G.tick.bot = (i) => { i.z = 1; }; T(400); G.tick.bot = null; out.after = { pos: m.pos.toArray().map(v => +v.toFixed(1)), chain: m.chain, saved: G.save.height, toast: document.getElementById('toast').textContent };
+  m.chain = 0; m.pos.set(8, 2, -50); m.vel.set(0, 0, 0); T(120); out.swim = { y: +m.pos.y.toFixed(2), swim: m.swim, saved: G.save.swim }; m.pos.set(-12, 2, -52); m.vel.set(0, 0, 0); T(600); out.king = +G.save.king.toFixed(1); out.crown = !!m.c.crown;
+  m.pos.set(-21, 2, -9); m.vel.set(0, 0, 0); T(30); m.emote('dance'); T(330); out.dance = G.save.dance; return out; })), null, 1); await b.close();

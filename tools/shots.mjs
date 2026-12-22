@@ -5,9 +5,9 @@ const b = await pw.chromium.launch({ args: ['--use-angle=metal', '--enable-gpu',
 p.on('console', m => m.type() === 'error' && console.log('console', m.text().slice(0, 300))); p.on('pageerror', e => console.log('ERR', e.message));
 const S = [
   { look: 'Janusz', at: [-1.6, .2, 6.6], yaw: .25, cam: { yaw: .1, pitch: .17, dist: 7.6 }, anim: 'wave' },
-  { look: 'Nurek', at: [2.6, .2, 7], yaw: .1, cam: { yaw: -.25, pitch: .16, dist: 7.4 }, anim: 'cheer' },
+  { look: 'Nurek', at: [.6, .2, 7.6], yaw: .3, cam: { yaw: .12, pitch: .16, dist: 6.4 }, anim: 'wave' },
   { look: 'Baletnica', at: [-19, .4, -7], yaw: .2, cam: { yaw: .15, pitch: .2, dist: 8.4 }, anim: 'dance' },
-  { look: 'Pan Prezes', at: [4, .2, 10], yaw: 0, cam: { yaw: .2, pitch: .15, dist: 7 }, anim: 'laugh' },
+  { look: 'Nurek', at: [1.2, .2, 6.6], yaw: -.35, cam: { yaw: -.6, pitch: .15, dist: 6.4 }, anim: 'wave' },
   { look: 'Rockmen', at: [-1, .2, 8], yaw: .15, cam: { yaw: 0, pitch: .15, dist: 7 }, anim: 'dance' },
 ];
 await p.goto(url + '?shot&q=4&t=0.2'); await p.waitForFunction('window.ready', null, { timeout: 60000 });
