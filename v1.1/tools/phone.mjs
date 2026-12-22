@@ -1,0 +1,6 @@
+import { createRequire } from 'module'; const pw = createRequire(import.meta.url)(process.env.PW || 'playwright');
+const b = await pw.chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+for (const [n, w, h] of [['v', 414, 800], ['h', 896, 400]]) { const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(); p.on('console', m => ['error', 'warning'].includes(m.type()) && console.log(n, m.type(), m.text().slice(0, 500))); p.on('pageerror', e => console.log('ERR', e.message, e.stack?.split('\n')[1]));
+await p.goto('http://127.0.0.1:8794/?local&shot&t=0.2&touch'); await p.waitForFunction('window.ready', null, { timeout: 60000 }); await p.waitForTimeout(900); await p.screenshot({ path: `ph_${n}0.png` }); await p.tap('#edit'); await p.evaluate(() => G.wear({ ...G.look, species: 0, face: 4, body: 2, shoes: 4, hat: 11, belly: 14 })); await p.evaluate(() => G.tab('wear')); await p.waitForTimeout(3000); await p.screenshot({ path: `ph_${n}1.png` });
+await p.evaluate(() => G.tab('body')); await p.waitForTimeout(1200); await p.screenshot({ path: `ph_${n}2.png` });
+await p.tap('#done'); await p.waitForTimeout(300); await p.tap('#go'); await p.waitForTimeout(3500); await p.screenshot({ path: `ph_${n}3.png` }); await c.close(); } await b.close();

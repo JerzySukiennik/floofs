@@ -330,7 +330,7 @@ const sh = this.shoes[i]; sh.position.copy(foot); sh.rotation.set(damp(sh.rotati
     if (this.talk) open = Math.max(open, .15 + .5 * Math.abs(Math.sin(t * 13))); if (this.gape) open = 1; if (!this.ground && !this.swim && this.vel.y < -9) open = Math.max(open, .8);
     if (shut) open = .12 + Math.sin(t * 1.5) * .06;
     this.open = damp(this.open, open, 20, dt);
-    const m = this.mouth.userData, o = this.open, quiet = !m.kind && !this.S.frog || m.kind === 8 || m.kind === 7, teeth = m.kind === 6, show = o > .08 && !teeth && m.kind !== 7; m.hole.visible = m.tongue.visible = show; m.line.visible = !show && !teeth && !quiet;
+    const m = this.mouth.userData, o = this.open, quiet = !m.kind && !this.S.frog || m.kind === 8 || m.kind === 7, teeth = m.kind === 6, show = o > .08 && !teeth && m.kind !== 7; m.hole.visible = show; m.tongue.visible = show && m.kind !== 8; m.line.visible = !show && !teeth && !quiet;
     if (teeth) { const k = o * .07; m.tt.forEach((q, i) => { q.position.y = q.userData.y - (i > 6 ? k * 2 : 0); }); }
     else if (show) { const w = Math.min(m.w * 1.15, .36), h = o * Math.min(.18, .06 + w * .55); m.hole.scale.set(w, h, .035); m.hole.position.y = -h * .55; m.tongue.scale.set(w * .62, h * .4, .035); m.tongue.position.set(0, -h * 1.0, .012); for (const q of m.tt) q.position.y = q.userData.y + (m.kind === 3 || m.kind === 5 ? -q.userData.y * .7 : .012); } else for (const q of m.tt) q.position.y = q.userData.y;
     if (m.lick) { m.lick.rotation.x = -.1 + Math.sin(t * 7) * .06 - clamp(this.vel.y * .04, -.9, .9); m.lick.rotation.z = Math.sin(t * 5.3) * .1; } if (m.pacifier) m.pacifier.position.z = .07 + Math.max(0, Math.sin(t * 6)) * .025;
