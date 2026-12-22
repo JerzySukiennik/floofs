@@ -7,6 +7,7 @@ import { Residents } from './residents.js';
 import { Particles } from './fx.js';
 import { Sound } from './audio.js';
 import { Net } from './net.js';
+import { firebase } from './config.js';
 import { UI } from './ui.js';
 import { decode, encode, blank, cuteLook, randomLook, randomName, cleanName, cleanText, UNLOCKS, NEED_TEXT, PARTS, PRESETS, KEYS, TABS, neutral } from './look.js';
 
@@ -33,6 +34,8 @@ const residents = new Residents(scene, mobile), peers = new Map(), balls = new B
 const beat = () => snd.beat(net.now()); me.c.beat = beat;
 me.spawn(2.6, 9.2); me.yaw = .15; me.c.ground = true;
 
+// Until the game has its own database, visitors play alone with the residents and see no room buttons.
+const solo = !firebase && !Q.get('emu') && !Q.has('local'); document.body.classList.toggle('solo', solo);
 let mode = 'menu', camYaw = 0, camPitch = .2, camDist = 7.4, shake = 0, tab = 'animal', room = '', priv = false, king = null, scoreA = 0, scoreB = 0, idleCam = 9;
 const inp = { x: 0, z: 0, jump: false, jumpHit: false, bonkHit: false }, keys = new Set(), focus = new V(), eye = new V(0, 5, 20), tgt = new V(), _v = new V(), _h = new V();
 
@@ -101,8 +104,8 @@ async function enter(r) {
   await ready; room = await net.join(r, { n: save.name, l: encode(look) }); if (priv) history.replaceState(null, '', '?pokoj=' + room); ui.addTag('me', save.name); ui.play(); mode = 'play'; roomPill(); ui.free(priv); me.vel.y = 9; me.ground = false; camYaw = 0; snd.play('win', .35); if (save.height) net.record(save.name, save.height);
   setTimeout(() => ui.toast(priv ? `Kod pokoju: ${room}. Wyślij znajomym.` : touch ? 'Idź do ogniska i zagadaj!' : 'WASD chodzi, spacja skacze, Shift wali z bańki', 5000), 700);
 }
-ui.go.onclick = () => enter(Q.get('pokoj')?.toUpperCase().match(/^[A-Z]{4}$/)?.[0] || ''); ui.mk.onclick = () => enter(code()); ui.jn.onsubmit = (e) => { e.preventDefault(); const c = ui.code.value.toUpperCase(); /^[A-Z]{4}$/.test(c) ? enter(c) : ui.toast('Kod to 4 litery'); };
-if (Q.get('pokoj')) ui.go.textContent = 'Graj w ' + Q.get('pokoj').toUpperCase().slice(0, 4);
+ui.go.onclick = () => enter(solo ? '' : Q.get('pokoj')?.toUpperCase().match(/^[A-Z]{4}$/)?.[0] || ''); ui.mk.onclick = () => enter(code()); ui.jn.onsubmit = (e) => { e.preventDefault(); const c = ui.code.value.toUpperCase(); /^[A-Z]{4}$/.test(c) ? enter(c) : ui.toast('Kod to 4 litery'); };
+if (Q.get('pokoj') && !solo) ui.go.textContent = 'Graj w ' + Q.get('pokoj').toUpperCase().slice(0, 4);
 ui.bWear.onclick = () => { if (mode !== 'play') return; mode = 'wear'; me.anim = ''; ui.wear(); paintMenu(); }; ui.bHelp.onclick = () => ui.help.showModal(); ui.bSnd.onclick = () => ui.bSnd.setAttribute('aria-pressed', snd.toggle()); ui.bSnd.setAttribute('aria-pressed', snd.on);
 const EMO = { wave: '👋', dance: '', laugh: '😂', sit: '', sleep: '💤', love: '❤️', cheer: '🎉' };
 ui.onEmote = (a) => { if (mode !== 'play') return; me.emote(a); snd.play('tick', .4); if (EMO[a] && me.anim) { net.chat(EMO[a]); bubble(me, EMO[a]); } if (a === 'cheer') { snd.play('cheer', .3, 1.3); parts.confetti(me.pos.x, me.pos.y + 2.3, me.pos.z, 24); } if (a === 'laugh') snd.voice(me.c.pitch * 1.2, .5, null, 9); };

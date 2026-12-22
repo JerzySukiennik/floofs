@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Floofs: puchate Gzowo</title>
+<meta name="description" content="Zostań puchatym zwierzakiem z Gzowa, przebierz się jak wariat i szalej: ognisko, parkiet, piłka, lina i wyspa na Narwi.">
+<meta property="og:title" content="Floofs">
+<meta property="og:description" content="Puchate zwierzaki z Gzowa i najgłupsza szafa świata.">
+<meta property="og:image" content="https://floofs.gzowo.fun/assets/og.jpg">
+<meta property="og:url" content="https://floofs.gzowo.fun/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#8fd0f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='34' r='27' fill='%23f28b3e'/><ellipse cx='20' cy='42' rx='13' ry='10' fill='%23fff3e0'/><ellipse cx='44' cy='42' rx='13' ry='10' fill='%23fff3e0'/><circle cx='23' cy='31' r='4' fill='%23140d12'/><circle cx='41' cy='31' r='4' fill='%23140d12'/><ellipse cx='32' cy='38' rx='4' ry='3' fill='%233a2529'/></svg>">
+<link rel="preload" href="assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body class="loading">
+<canvas id="gl"></canvas>
+<div id="tags"></div>
+
+<div id="loader"><b>Floofs</b><span>Czeszemy futra…</span></div>
+
+<section id="menu" hidden>
+  <h1>Floofs</h1>
+  <div id="start">
+    <div class="nick"><input id="name" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Imię zwierzaka"><button id="rename2" aria-label="Inne imię">↻</button></div>
+    <div class="row"><button id="edit" class="soft">Przebierz</button><button id="go" class="main">Graj</button><button id="dice" class="soft">Losuj</button></div>
+    <div class="priv"><button id="mk">Pokój dla znajomych</button><form id="jn"><input id="code" maxlength="4" placeholder="KOD" autocomplete="off" autocapitalize="characters" aria-label="Kod pokoju"><button>Dołącz</button></form></div>
+  </div>
+  <div class="card">
+    <div id="tabs" role="tablist"></div>
+    <div id="parts"></div>
+    <div class="tools"><button id="dice2" class="soft">Losuj</button><button id="undo" class="soft">Cofnij</button><button id="plain" class="soft">Wyzeruj</button><button id="done" class="main">Gotowe</button></div>
+  </div>
+</section>
+
+<div id="hud" hidden>
+  <div id="tl"><div id="room"></div><div id="count" title="Znalezione guziki"><i></i><span>0/20</span></div></div>
+  <div id="tr"><button id="bWear" aria-label="Szafa" title="Szafa"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.5V8.6a2.3 2.3 0 1 0-2.3-2.3M12 9.5 3.4 15.6c-.9.7-.5 2.1.7 2.1h15.8c1.2 0 1.6-1.4.7-2.1z"/></svg></button><button id="bHelp" aria-label="Pomoc" title="Pomoc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.8 9a3.3 3.3 0 1 1 5 2.8c-1.1.7-1.8 1.3-1.8 2.7M12 18.6v.1"/></svg></button><button id="bSnd" aria-label="Dźwięk" title="Dźwięk" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.5V5.5l10-2v12M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z"/></svg></button></div>
+  <div id="meter" hidden><b></b><span></span></div>
+  <div id="emotes"></div>
+  <div id="phrases" hidden></div>
+  <form id="say" hidden><input maxlength="80" placeholder="Napisz coś…" autocomplete="off" aria-label="Wiadomość"><button class="soft">Wyślij</button></form>
+  <div id="touch"><div id="stick"><i></i></div><button data-k="gob">Am</button><button data-k="bonk">Bum</button><button data-k="jump">Hop</button></div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<dialog id="help">
+  <h2>Jak się bawić</h2>
+  <dl class="keys">
+    <dt>WASD</dt><dd>chodzenie</dd><dt>Mysz</dt><dd>przeciągnij, żeby się rozejrzeć</dd><dt>Spacja</dt><dd>skok, przytrzymaj w locie, żeby się nadąć i szybować</dd><dt>Shift</dt><dd>walnięcie z bańki, wysoko w powietrzu tąpnięcie</dd><dt>E</dt><dd>połknij piłkę, jeszcze raz: wypluj</dd><dt>1–7</dt><dd>emotki</dd><dt>T</dt><dd>gadanie</dd>
+  </dl>
+  <ul><li><b>Lina:</b> wciskaj skok dokładnie wtedy, gdy jej dotykasz.</li><li><b>Wyspa na Narwi:</b> zostań najdłużej i noś koronę. Resztę zepchnij.</li><li><b>Boisko:</b> do 10 goli.</li><li><b>Guziki:</b> 20 schowanych. Za nie i za wyczyny są ubranka.</li></ul>
+  <form method="dialog"><button class="main">Jasne</button></form>
+</dialog>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

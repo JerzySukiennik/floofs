@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#9cc}</style><script type=module>
+import * as THREE from '../lib/three.module.min.js';
+import {Creature} from '../src/creature.js'; import {blank,PARTS,PRESETS,PALETTE,randomLook} from '../src/look.js';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(1.5);r.shadowMap.enabled=true;r.shadowMap.type=THREE.VSMShadowMap;r.toneMapping=THREE.NeutralToneMapping;document.body.append(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color(0x3fb4f4);
+const pm=new THREE.PMREMGenerator(r),es=new THREE.Scene();es.background=new THREE.Color(0x9fd4ff);const bx=new THREE.Mesh(new THREE.SphereGeometry(2),new THREE.MeshBasicMaterial({color:0xffffff}));bx.position.set(4,8,5);es.add(bx);s.environment=pm.fromScene(es,.03).texture;
+s.add(new THREE.HemisphereLight(0xe4f2ff,0xdfe3cf,1.5));const d=new THREE.DirectionalLight(0xfff6e8,3.0);d.position.set(5,9,7);d.castShadow=true;d.shadow.mapSize.set(2048,2048);Object.assign(d.shadow.camera,{left:-4,right:4,top:5,bottom:-3});d.shadow.normalBias=.12;d.shadow.bias=-.002;d.shadow.radius=7;d.shadow.blurSamples=16;s.add(d);
+const g=new THREE.Mesh(new THREE.PlaneGeometry(60,60).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x7dbb3c}));g.receiveShadow=true;s.add(g);
+const cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.1,100);cam.position.set(0,4.6,15);cam.lookAt(0,1,0);
+const Q0=new URLSearchParams(location.search),k=Q0.get('k');let L=[];
+if(k==='presets')L=PRESETS.map(p=>[p[0],blank(p[1])]);else if(k==='random')L=[...Array(12)].map(()=>['',randomLook()]);
+else for(const kk of k.split(',')){const P=PARTS[kk],n=P.slider?[0,20]:[...P.opts.keys()].slice(kk==='species'?0:1);for(const i of n)L.push([kk+' '+(P.slider?P.slider[i?1:0]:P.opts[i]),blank({species:kk==='species'?0:L.length%8,...Object.fromEntries((Q0.get('w')||'').split(';').filter(Boolean).map(x=>{const[a,b]=x.split(':');return[a,+b]})),[kk]:i})])}
+const cols=+(Q0.get('c')||6),rows=Math.ceil(L.length/cols),yaw=+(Q0.get('yaw')||.3),TW=innerWidth/cols,TH=innerHeight/rows;cam.aspect=TW/TH;cam.fov=+(Q0.get('fov')||27);cam.updateProjectionMatrix();cam.position.set(0,2.6,9.4);cam.lookAt(0,1.25,0);
+const C=L.map(([n,l],i)=>{const c=new Creature(l,{detail:18,shells:22});c.yaw=yaw;s.add(c.root);const d=document.createElement('div');d.textContent=n;d.style.cssText='position:absolute;font:600 14px sans-serif;color:#fff;text-shadow:0 1px 3px #000;transform:translate(-50%,0);left:'+((i%cols+.5)*TW)+'px;top:'+((Math.floor(i/cols)+1)*TH-22)+'px';document.body.append(d);return c});
+window.C=C;window.step=(n,dt=1/60)=>{for(let i=0;i<n;i++)C.forEach(c=>c.update(dt));r.setScissorTest(true);C.forEach((c,i)=>{C.forEach(o=>o.root.visible=o===c);const x=i%cols*TW,y=innerHeight-(Math.floor(i/cols)+1)*TH;r.setViewport(x,y,TW,TH);r.setScissor(x,y,TW,TH);r.render(s,cam)})};window.cam=cam;step(60);window.ready=1;
+const q=new URLSearchParams(location.search);if(q.has('live')){const f=()=>{step(1);requestAnimationFrame(f)};f()}
+</script>

@@ -1,11 +1,11 @@
 # Floofs
 
-A small social browser game set in a toy version of Gzowo. You are a round, furry animal. Dress it up as badly as you can, meet other players, dance, bounce on a slack line, play football and fight for the inflatable island on the river.
+A small browser game set in a toy version of Gzowo. You are a round, furry animal. Dress it up as badly as you can, meet the residents, dance, bounce on a slack line, play football and fight for the inflatable island on the river.
 
 - Three.js, plain ES modules, no build step
 - Soft bodies simulated on the CPU, shell fur in the shader
 - Eight animals and 36 editor options, all packed into a 36 character string
-- Multiplayer over Firebase Realtime Database, or between browser tabs when no database is set in `src/config.js`
+- Multiplayer code for Firebase Realtime Database is ready and tested on the emulator, but switched off on the live site until the game gets its own database (`src/config.js`). Add `?local` to share a room between tabs of one browser.
 - Public rooms only allow ready-made phrases and emoji. Typed chat works in private rooms with a 4 letter code.
 
 ## Run
