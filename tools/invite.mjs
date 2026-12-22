@@ -1,0 +1,8 @@
+// Make a private room, open its link on a phone, join with Play; also a typed code and a bad one. Prints the room code.
+import { createRequire } from 'module'; const pw = createRequire(import.meta.url)(process.env.PW || 'playwright');
+const b = await pw.chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), U = process.env.URL || 'http://127.0.0.1:8794/', out = process.argv[2] || '';
+const mk = async (o, u) => { const p = await (await b.newContext(o)).newPage(); p.on('pageerror', e => console.log('ERR', e.message)); await p.goto(u); await p.waitForFunction('window.ready', null, { timeout: 60000 }); await p.waitForTimeout(1200); return p; }, phone = { viewport: { width: 414, height: 800 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, desk = { viewport: { width: 1000, height: 640 } };
+const A = await mk(desk, U + '?t=0.2&q=1'); await A.click('#mk'); await A.waitForFunction('G.net.ready'); const url = A.url(), code = url.match(/pokoj=(\w{4})/)[1];
+const B = await mk(phone, U + `?pokoj=${code}&t=0.2`); await B.screenshot({ path: out + 'invite.png' }); await B.tap('#go'); await B.waitForFunction('G.net.ready');
+const C = await mk(desk, U + '?t=0.2&q=1'); await C.fill('#code', 'ab'); await C.click('#go'); await C.waitForTimeout(300); console.log('bad code:', await C.textContent('#toast')); await C.fill('#code', code.toLowerCase()); await C.click('#jn button'); await C.waitForFunction('G.net.ready'); await A.waitForTimeout(2500);
+console.log('room', code, 'peers', await A.evaluate(() => G.peers.size), await B.evaluate(() => G.peers.size), await C.evaluate(() => [G.peers.size, G.net.room])); await b.close();

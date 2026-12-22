@@ -102,13 +102,15 @@ const code = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTUWZ'[Math.r
 async function enter(r) {
   if (!readName()) return; snd.start(); if (mode === 'wear') { net.profile({ n: save.name, l: encode(look) }); ui.play(); mode = 'play'; ui.rename('me', save.name); snd.play('coin', .3); return; }
   if (mode !== 'menu') return; mode = 'joining'; ui.go.textContent = 'Wchodzę…'; save.look = encode(look); keep(); priv = !!r;
-  const label = ui.go.dataset.t ||= 'Graj', kind = await net.connect(), lost = kind === 'local' && !solo && !Q.has('local');
-  if (lost && priv) { net.kv = null; mode = 'menu'; ui.go.textContent = label; ui.toast('Brak połączenia. Spróbuj za chwilę.', 4000); return; }
+  const kind = await net.connect(), lost = kind === 'local' && !solo && !Q.has('local');
+  if (lost && priv) { net.kv = null; mode = 'menu'; ui.go.textContent = 'Graj'; ui.toast('Brak połączenia. Spróbuj za chwilę.', 4000); return; }
   room = await net.join(r, { n: save.name, l: encode(look) }); if (priv) history.replaceState(null, '', '?pokoj=' + room); ui.addTag('me', save.name); ui.play(); mode = 'play'; roomPill(); ui.free(priv); me.vel.y = 9; me.ground = false; camYaw = 0; snd.play('win', .35); if (save.height) net.record(save.name, save.height);
   setTimeout(() => ui.toast(lost ? 'Brak połączenia, grasz solo' : priv ? `Kod pokoju: ${room}. Wyślij znajomym.` : touch ? 'Idź do ogniska i zagadaj!' : 'WASD chodzi, spacja skacze, Shift wali z bańki', 5000), 700);
 }
-ui.go.onclick = () => enter(solo ? '' : Q.get('pokoj')?.toUpperCase().match(/^[A-Z]{4}$/)?.[0] || ''); ui.mk.onclick = () => enter(code()); ui.jn.onsubmit = (e) => { e.preventDefault(); const c = ui.code.value.toUpperCase(); /^[A-Z]{4}$/.test(c) ? enter(c) : ui.toast('Kod to 4 litery'); };
-if (Q.get('pokoj') && !solo) ui.go.textContent = 'Graj w ' + Q.get('pokoj').toUpperCase().slice(0, 4);
+// Play goes to the room in the code field (an invite link fills it in), or to a public one when it is empty.
+const typed = () => { const c = ui.code.value.trim().toUpperCase(); if (solo || !c || /^[A-Z]{4}$/.test(c)) enter(solo ? '' : c); else ui.toast('Kod to 4 litery'); };
+ui.go.onclick = typed; ui.mk.onclick = () => enter(code()); ui.jn.onsubmit = (e) => { e.preventDefault(); ui.code.value.trim() ? typed() : ui.toast('Wpisz kod od znajomego'); };
+if (Q.get('pokoj')) ui.code.value = Q.get('pokoj').toUpperCase().slice(0, 4);
 ui.bWear.onclick = () => { if (mode !== 'play') return; mode = 'wear'; me.anim = ''; ui.wear(); paintMenu(); }; ui.bHelp.onclick = () => ui.help.showModal(); ui.bSnd.onclick = () => ui.bSnd.setAttribute('aria-pressed', snd.toggle()); ui.bSnd.setAttribute('aria-pressed', snd.on);
 const EMO = { wave: '👋', dance: '', laugh: '😂', sit: '', sleep: '💤', love: '❤️', cheer: '🎉' };
 ui.onEmote = (a) => { if (mode !== 'play') return; me.emote(a); snd.play('tick', .4); if (EMO[a] && me.anim) { net.chat(EMO[a]); bubble(me, EMO[a]); } if (a === 'cheer') { snd.play('cheer', .3, 1.3); parts.confetti(me.pos.x, me.pos.y + 2.3, me.pos.z, 24); } if (a === 'laugh') snd.voice(me.c.pitch * 1.2, .5, null, 9); };
